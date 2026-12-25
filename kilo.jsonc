@@ -1,0 +1,56 @@
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "model": "deepseek/deepseek-chat",
+  "small_model": "deepseek/deepseek-chat",
+  "subagent_model": "deepseek/deepseek-chat",
+  "agent": {
+    "compaction": {
+      "model": "deepseek/deepseek-chat"
+    },
+    "architect": {
+      "model": "deepseek/deepseek-reasoner"
+    },
+    "code": {
+      "model": "deepseek/deepseek-chat"
+    },
+    "ask": {
+      "model": "deepseek/deepseek-chat"
+    }
+  },
+  "instructions": [
+    "~/.config/kilo/INSTRUCTIONS.md"
+  ],
+  "mcp": {
+    "github": {
+      "type": "local",
+      "enabled": true,
+      "command": ["npx", "-y", "@modelcontextprotocol/server-github"],
+      "environment": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "!!github_personal_access_token"
+      }
+    },
+    "ruby-adspower-mcp": {
+      "type": "local",
+      "enabled": true,
+      "command": ["ruby", "~/code1/ruby-adspower-mcp/bin/ruby-adspower-mcp"]
+    }
+  },
+  "permission": {
+    "external_directory": "allow",
+    "bash": "allow",
+    "read": "allow",
+    "edit": "allow",
+    "glob": "allow",
+    "grep": "allow",
+    "list": "allow",
+    "task": "allow",
+    "skill": "allow",
+    "lsp": "allow",
+    "todoread": "allow",
+    "todowrite": "allow",
+    "websearch": "allow",
+    "webfetch": "allow",
+    "browser_open": "allow",
+    "doom_loop": "allow"
+  }
+}
