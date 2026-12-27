@@ -108,7 +108,23 @@ PUT /api/v4/zones/<ZONE_ID>/email/routing/rules/catch_all
 5. Si en Settings > DNS records aparecen registros como `Missing`, clickear `Add missing records` o crearlos via API; verificar MX publicos con `dig MX <DOMAIN> @1.1.1.1`.
 6. Probar reenvio entrante enviando un email a `<LOCAL_PART>@<DOMAIN>` (desde Gmail u otro) y confirmar que llega a Gmail. Si un remitente tiene cacheado el MX viejo, puede demorar el TTL anterior.
 
-## 7. Agregar Send mail as en Gmail
+## 7. Verificar el dominio remitente en Postmark (obligatorio para envio)
+
+Si Gmail muestra `Send mail as` verificado pero los emails no llegan, revisar Postmark: el token SMTP acepta el mensaje, pero Postmark lo descarta si el dominio/remitente no esta verificado. El API devuelve `ErrorCode 400: The 'From' address you supplied (...) is not a Sender Signature on your account`.
+
+1. Verificar en Postmark `https://account.postmarkapp.com/signature_domains` si `<DOMAIN>` aparece como dominio verificado (`DKIM Verified` y `Return-Path Verified`); si no aparece, crearlo con `Add Domain or Signature` -> `Add Domain`.
+2. En la pagina del dominio (DNS Settings) copiar el registro **DKIM**:
+   - Hostname tipo `YYYYMMDDHHMMSSpm._domainkey`; Type `TXT`; Value `k=rsa;p=...`.
+   - Crear el TXT en Cloudflare: `POST /api/v4/zones/<ZONE_ID>/dns_records` con `name: "<hostname>.<DOMAIN>"`, `type: "TXT"`, `content: "<value>"`, `proxied: false`.
+3. Verificar **Return-Path**: CNAME `pm-bounces` -> `pm.mtasv.net` (DNS only). Si ya existia, Postmark lo marca `Verified`; si no, crearlo.
+4. Hacer click en los links `a.js-dns-verify` de Postmark (usar JS click porque el modal de Pendo intercepta el click normal). Reintentar tras unos segundos si DKIM tarda en propagar; confirmar `DKIM Verified` y `Return-Path Verified`. (Postmark ya no exige SPF propio; el SPF de Cloudflare puede quedar, aunque si se quiere incluir Postmark: `v=spf1 include:_spf.mx.cloudflare.net include:spf.mtasv.net ~all`.)
+5. Verificar con un envio de prueba directo por Postmark API (`POST https://api.postmarkapp.com/email` con `X-Postmark-Server-Token`) o revisando `GET /messages/outbound?fromemail=<LOCAL_PART>@<DOMAIN>` que el mensaje aparezca `Sent` y con el `From` correcto.
+
+### Acceso a la cuenta Postmark
+
+- Si se requiere login: usuario en la fila `PostMark` del Google Sheet de credenciales; el email de recuperacion llega a `hello@connectionsphere.com` (redirigido a Gmail). El formulario de recuperacion tiene reCAPTCHA con desafio de imagenes: seleccionar los cuadros de la categoria indicada, click en `Verificar` y continuar con el link de reset.
+
+## 8. Agregar Send mail as en Gmail
 
 1. Navegar a `https://mail.google.com/mail/u/0/#settings/accounts`.
 2. Click en `Add another email address` (si Chrome bloquea el popup, habilitar popups para `mail.google.com` en Preferences del perfil y reiniciar).
@@ -116,8 +132,15 @@ PUT /api/v4/zones/<ZONE_ID>/email/routing/rules/catch_all
 4. En el formulario SMTP completar: `input[name=cfss]` = `smtp.postmarkapp.com`, puerto `587`, `input[name=cfsl]` = `<SMTP_TOKEN>`, `input[name=cfsw]` = `<SMTP_TOKEN>`, TLS seleccionado, click en `#focus` (`Add Account »`).
 5. Gmail envia una confirmacion a `<LOCAL_PART>@<DOMAIN>` (llega via Cloudflare Email Routing a Gmail). Abrir el correo `Gmail Confirmation - Send Mail as ...`, extraer el link `https://mail.google.com/mail/f-...` del cuerpo, navegarlo, click en input `value="Confirm"` y verificar `Confirmation Success!`.
 6. Confirmar en Ajustes > Cuentas que la direccion aparezca en `Send mail as` con `Mail is sent through: smtp.postmarkapp.com` y sin `Pending`.
+7. Para enviar desde esa identidad en una ventana nueva de Gmail: en `Redactar`, click en el boton `From` (ej.: `Leandro Sardi <hello@connectionsphere.com>`) y elegir el `menuitem` de `<LOCAL_PART>@<DOMAIN>` antes de completar destinatario/asunto/cuerpo.
 
-## 8. Seguridad y cierre
+## 9. Pruebas de envio en ambos sentidos
+
+- Probar `<LOCAL_PART>@<DOMAIN>` -> destinatario externo: enviar desde Gmail usando el From correcto; confirmar en Postmark que aparece `Sent` y en la casilla destino. Si el destinatario es una cuenta Gmail con filtros de archivado automatico (ej.: la cuenta `@bue.edu.ar` archiva todo lo que no sea de su dominio), buscar con `from:<LOCAL_PART>@<DOMAIN>` o `in:anywhere` en lugar de mirar solo Recibidos.
+- Probar destinatario externo -> `<LOCAL_PART>@<DOMAIN>`: enviar desde la otra cuenta y confirmar en el Gmail destino (via Cloudflare Email Routing). Si el dominio destino tuvo MX anteriores, puede demorar el TTL.
+- No dar por bueno solo `Send mail as` verificado: siempre verificar que el mensaje de prueba aparezca como `Sent` en Postmark y que llegue a la casilla destino.
+
+## 10. Seguridad y cierre
 
 - NUNCA guardar contrasenas, tokens SMTP, API keys ni cookies en skills ni repositorios.
 - Al copiar skills a `~/code1/extras/aurelio/skills`, reemplazar secretos por placeholders (ej.: `<ADSPOWER_API_KEY>`) y revisar el diff antes del push.
