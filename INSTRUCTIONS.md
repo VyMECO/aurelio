@@ -200,3 +200,18 @@ El lector debe poder comenzar a utilizar una funcionalidad después de leer las 
 
 **Ningún ejemplo práctico debe publicarse sin haber sido ejecutado y verificado. La documentación debe reflejar el comportamiento real del sistema, no el comportamiento supuesto por quien la escribe.**
 
+
+
+## 9. READMEs de librerías Ruby de referencia
+
+Antes de trabajar con cualquiera de estas librerías, consultar su README.md y mantenerlo actualizado y con ejemplos verificados (sección 8):
+
+- https://github.com/VyMECO/simple_command_line_parser/blob/master/README.md
+- https://github.com/VyMECO/simple_cloud_logging/blob/master/README.md
+- https://github.com/VyMECO/blackstack-core/blob/master/README.md
+- https://github.com/VyMECO/blackstack-db/blob/main/README.md
+- https://github.com/VyMECO/blackstack-nodes/blob/main/README.md
+- https://github.com/VyMECO/pampa/blob/master/README.md
+- https://github.com/VyMECO/blackops/blob/main/README.md
+- https://github.com/VyMECO/my.s3/blob/main/README.md
+- https://github.com/VyMECO/my.s3-client/blob/main/README.md
