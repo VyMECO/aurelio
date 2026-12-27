@@ -1,75 +1,124 @@
 ---
 name: agregar_direccion_de_email_usando_dominio_en_godaddy
-description: Agregar una direccion de email de un dominio administrado en GoDaddy (reenvio entrante via Email Forwarding de GoDaddy) y configurarla como identidad "Send mail as" en Gmail usando el perfil AdsPower indicado y ruby-adspower-mcp.
+description: Agregar una direccion de email de un dominio registrado en GoDaddy usando Cloudflare Email Routing para el reenvio entrante y Gmail "Send mail as" con SMTP (Postmark) para el envio; incluye cambio de nameservers en GoDaddy, preservacion del reenvio web y verificacion de la direccion.
 ---
 
-# Agregar direccion de email usando un dominio en GoDaddy
+# Agregar direccion de email usando un dominio en GoDaddy (Cloudflare + Gmail)
 
-Objetivo: crear una direccion `usuario@dominio` con reenvio entrante a una casilla de Gmail y luego agregarla como identidad de envio ("Send mail as") en Gmail.
+Objetivo: crear `usuario@dominio` con reenvio entrante a una casilla Gmail y agregarla como identidad de envio en Gmail.
+
+Un dominio GoDaddy no puede usar el producto "Email Forwarding" salvo que la cuenta tenga creditos existentes; para dominios nuevos el mecanismo que funciona es **Cloudflare Email Routing** (DNS en Cloudflare) + **Send mail as** en Gmail con SMTP de Postmark.
 
 ## Entradas
 
 - `<PROFILE_ID>`: perfil AdsPower (ej.: `k1k2aq14`).
-- `<DOMAIN>`: dominio en GoDaddy (ej.: `vymeco.com`).
-- `<LOCAL_PART>`: parte local a crear (ej.: `leandro`).
-- `<DESTINATION_EMAIL>`: casilla de Gmail destino (ej.: `sardi.leandro.daniel@gmail.com`).
+- `<DOMAIN>`: dominio registrado en GoDaddy (ej.: `vymeco.com`).
+- `<LOCAL_PART>`: direccion a crear (ej.: `leandro`).
+- `<DESTINATION_EMAIL>`: casilla Gmail destino (ej.: `sardi.leandro.daniel@gmail.com`).
+- `<CF_ACCOUNT_ID>`: cuenta Cloudflare (ej.: `c49eb6d3622bb97e0160c7c62999b1f8`, cuenta `ConnectionSphere`).
+- `<SMTP_TOKEN>`: token SMTP de Postmark (usuario y password del servidor `smtp.postmarkapp.com`, puerto 587 TLS). Si ya existe otra identidad Send mail as en Gmail con Postmark, reutilizar ese token (no guardarlo en repositorios).
 
-## Requisitos y entorno
+## Entorno
 
-- `ruby-adspower-mcp`: `/home/leandro/code1/extras/ruby-adspower-mcp/bin/ruby-adspower-mcp` (JSON-RPC por stdio; ejecutar con `cd /home/leandro/code1/extras/ruby-adspower-mcp`).
-- Variables desde `/home/leandro/code1/.env`: `ADSPOWER_API_KEY`, `ADSPOWER_HOST`, `ADSPOWER_PORT`, `ADSPOWER_HEADLESS`. No copiar secretos a skills, repos ni salida final.
-- Perfil AdsPower logueado en GoDaddy y en Gmail.
-- PATH con el ChromeDriver del perfil: la API de AdsPower devuelve la ruta en `data.webdriver` (ej.: `/home/leandro/.config/adspower_global/cwd_global/chrome_157`).
+- `ruby-adspower-mcp`: `/home/leandro/code1/extras/ruby-adspower-mcp/bin/ruby-adspower-mcp` (JSON-RPC por stdio; ejecutar desde ese directorio).
+- Env desde `/home/leandro/code1/.env`: `ADSPOWER_API_KEY`, `ADSPOWER_HOST`, `ADSPOWER_PORT`, `ADSPOWER_HEADLESS`; nunca imprimir valores.
+- ChromeDriver del perfil: anteponer al `PATH` la carpeta de `data.webdriver` de la API de AdsPower (ej.: `/home/leandro/.config/adspower_global/cwd_global/chrome_157`).
+- Usar `driver.manage.timeouts.page_load = 25` y rescate de timeouts.
+- Banner de cookies de GoDaddy en shadow root: `document.getElementById('gtm_privacy').shadowRoot.getElementById('pw_accept').click()`.
+- Perfil ya logueado en Google/ChatGPT/Cloudflare/Gmail/GoDaddy.
 
-## Paso 0 - Verificar el producto Email Forwarding de GoDaddy
+## 1. Leer credenciales del Google Sheet y entrar a Cloudflare
 
-GoDaddy ya no ofrece reenvio gratuito para dominios nuevos; solo funciona si la cuenta tiene un "pack" de Email Forwarding con creditos existentes. Verificar primero con fetch autenticado desde el perfil:
+Leer la fila `CloudFlare` del Sheet de credenciales con fetch autenticado dentro del perfil:
 
 ```ruby
-# en productivity.godaddy.com (logueado)
-js = <<~JS
-  var cb = arguments[arguments.length - 1];
-  fetch("https://productivity.api.godaddy.com/api/shopper/emailForwardsPacks", {credentials: "include"})
-    .then(function(r){ return r.text(); })
-    .then(function(t){ cb(t); });
-JS
-driver.execute_async_script(js)
+driver.navigate.to("https://docs.google.com/spreadsheets/d/<SHEET_ID>/edit")
+js = "var cb=arguments[arguments.length-1]; fetch('/spreadsheets/d/<SHEET_ID>/export?format=csv&gid=<GID>').then(r=>r.text()).then(t=>cb(t))"
+csv = driver.execute_async_script(js)
 ```
 
-- Si el pack corresponde a otro dominio (el formulario de alta muestra fijo `@<dominio-del-pack>`), NO se puede usarlo para `<DOMAIN>`. Reportar el bloqueo (ver seccion Limitacion conocida).
-- Tambien se puede consultar `https://productivity.godaddy.com/#/forwards` (hash route real).
+- La columna Email puede tener espacios al inicio; hacer `strip`.
+- Si el perfil ya tiene sesion Cloudflare valida, usarla; si no, loguear en `https://dash.cloudflare.com/login` con esas credenciales.
+- Las llamadas internas de Cloudflare desde el navegador van a `https://dash.cloudflare.com/api/v4/...` con `credentials:"include"`; para POST/PATCH/PUT agregar header `X-Cross-Site-Security: dash`. Sin ese header Cloudflare responde 403.
 
-## Paso 1 - Crear el reenvio en GoDaddy
+## 2. Replicar el patron de un dominio de referencia
 
-1. Navegar a `https://productivity.godaddy.com/#/forwards`.
-2. Hacer click en `Agregar Reenviar` (puede estar tapado por el banner de cookies; usar click por JS).
-3. La ruta queda en `#/forwards/add`:
-   - Input 1: parte local de la direccion.
-   - Dominio fijo: el del pack de Email Forwarding (ej.: `connectionsphere.com`).
-   - Input `#id-forwardInfo` (`name="forwardInfo"`): direcciones destino, separadas por coma (hasta 10).
-4. Hacer click en `Guardar` (boton `data-eid="productivity.office365.panel.addforwards.save"`).
-5. Verificar que la direccion aparezca listada en `#/forwards`.
+Antes de configurar, mirar un dominio que ya funcione (ej.: `connectionsphere.com`, zone id `416b9dbdc00689a3ff8e74d8b7741ef6`):
 
-## Paso 2 - Agregar la identidad "Send mail as" en Gmail
+- `GET /api/v4/zones/<ZONE_ID>/email/routing`
+- `GET /api/v4/zones/<ZONE_ID>/email/routing/rules`
+- `GET /api/v4/zones/<ZONE_ID>/email/routing/rules/catch_all`
+- `GET /api/v4/accounts/<CF_ACCOUNT_ID>/email/routing/addresses`
+
+Patron observado: una regla literal `hello@connectionsphere.com -> sardi.leandro.daniel@gmail.com` y catch-all habilitado con la misma accion `forward` al Gmail destino; direccion destino verificada a nivel cuenta.
+
+## 3. Crear la zona del dominio en Cloudflare
+
+1. Crear la zona via API:
+
+```json
+POST /api/v4/zones
+{"name":"<DOMAIN>","account":{"id":"<CF_ACCOUNT_ID>"},"type":"full","jump_start":false}
+```
+
+2. Guardar `<ZONE_ID>` y los `name_servers` asignados (suelen ser `donovan.ns.cloudflare.com` y `gene.ns.cloudflare.com`).
+
+3. La zona queda `initializing` hasta completar el wizard en UI. Navegar a `https://dash.cloudflare.com/<CF_ACCOUNT_ID>/<DOMAIN>/select-plan`, seleccionar **Free** (`Select plan`), luego `Continue to activation` y `I'll do this later` si pregunta por proxy. En nombres de servidores, `I updated my nameservers` cuando ya esten cambiados.
+
+## 4. Migrar DNS y preservar el reenvio web
+
+1. Listar registros publicos actuales del dominio en GoDaddy (`dig` o pagina DNS) y crearlos en Cloudflare via `POST /api/v4/zones/<ZONE_ID>/dns_records`.
+2. Preservar A, CNAME (ej.: `pm-bounces`, `www`, `_domainconnect`) y TXT de verificacion. No copiar los MX viejos de Google/otro proveedor.
+3. Obtener los registros que exige Email Routing: `GET /api/v4/zones/<ZONE_ID>/email/routing/dns` y crearlos si faltan (MX `route1/2/3.mx.cloudflare.net`, TXT DKIM `cf2024-1._domainkey...`, TXT SPF `v=spf1 include:_spf.mx.cloudflare.net ~all`).
+4. **Importante**: si GoDaddy tenia reenvio web del dominio (ej.: `vymeco.com -> massprospecting.com`), al cambiar los nameservers GoDaddy borra esa configuracion y devuelve 404. Recrear el reenvio en Cloudflare:
+   - Poner los registros A del apex y el CNAME `www` en **proxied: true** (DNS only no pasa por Redirect Rules).
+   - Crear un ruleset `http_request_dynamic_redirect` con regla `(http.host eq "<DOMAIN>") or (http.host eq "www.<DOMAIN>")`, accion `redirect`, status 301, target_url expresion `concat("https://<destino>", http.request.uri.path)`, `preserve_query_string: true`.
+   - Probar con `curl --resolve <DOMAIN>:443:<IP_Cloudflare>` que devuelva `Location: https://<destino>/...`.
+
+## 5. Cambiar nameservers en GoDaddy
+
+1. Navegar a `https://dcc.godaddy.com/control/portfolio/<DOMAIN>/settings?tab=dns&domainName=<DOMAIN>&subtab=nameservers`.
+2. Click en `Cambiar servidores de nombres`; en el modal marcar `#nameserversDnsGuidanceAcknowledgement` y click en `#Continue`.
+3. En el formulario de edicion, seleccionar `#nameserver-type-CUSTOM`, completar `#nameserver1` y `#nameserver2` con los NS de Cloudflare, click en `#btnSaveNameservers` y confirmar con `#actionBtnPrimary` (`Continuar`).
+4. Esperar propagacion (el estado de la zona en Cloudflare debe pasar a `active`; `dig @1.1.1.1 NS <DOMAIN>` debe devolver los NS de Cloudflare). Mientras la zona no esta activa, Cloudflare Email Routing responde "This zone must be active before you can enable Email Service".
+
+## 6. Activar Cloudflare Email Routing y crear reglas
+
+Con la zona activa:
+
+1. `POST /api/v4/zones/<ZONE_ID>/email/routing/enable` (body `{}`) -> debe quedar `enabled: true`, `status: "ready"`.
+2. Verificar que la direccion destino exista y este `verified` en `GET /api/v4/accounts/<CF_ACCOUNT_ID>/email/routing/addresses`. Si no existe, crearla con `POST` al mismo endpoint y verificar el email desde Gmail.
+3. Crear regla personalizada:
+
+```json
+POST /api/v4/zones/<ZONE_ID>/email/routing/rules
+{"name":"","enabled":true,"priority":0,
+ "matchers":[{"type":"literal","field":"to","value":"<LOCAL_PART>@<DOMAIN>"}],
+ "actions":[{"type":"forward","value":["<DESTINATION_EMAIL>"]}]}
+```
+
+4. Habilitar catch-all (si el patron del dominio de referencia lo tiene):
+
+```json
+PUT /api/v4/zones/<ZONE_ID>/email/routing/rules/catch_all
+{"name":"","enabled":true,"matchers":[{"type":"all"}],
+ "actions":[{"type":"forward","value":["<DESTINATION_EMAIL>"]}]}
+```
+
+5. Si en Settings > DNS records aparecen registros como `Missing`, clickear `Add missing records` o crearlos via API; verificar MX publicos con `dig MX <DOMAIN> @1.1.1.1`.
+6. Probar reenvio entrante enviando un email a `<LOCAL_PART>@<DOMAIN>` (desde Gmail u otro) y confirmar que llega a Gmail. Si un remitente tiene cacheado el MX viejo, puede demorar el TTL anterior.
+
+## 7. Agregar Send mail as en Gmail
 
 1. Navegar a `https://mail.google.com/mail/u/0/#settings/accounts`.
-2. Hacer click en `Add another email address`. Esto abre un popup; si Chrome lo bloquea, habilitar popups para `mail.google.com` en el perfil (Preferences: `profile.default_content_settings.popups = 0` y excepcion `https://mail.google.com:443,*` con setting 1) y reiniciar el perfil.
-3. En el popup (`view=cf`):
-   - `#cfn`: nombre visible (ej.: `Leandro Sardi`).
-   - `#focus`: email `<LOCAL_PART>@<DOMAIN>`.
-   - Dejar `Treat as an alias` (`#cfia`) como esta por defecto.
-   - Click en `#bttn_sub` (`Next Step`).
-4. Gmail pide SMTP: `cfss` (server, sugerido `smtp.<DOMAIN>`), `cfsl` (usuario), `cfsw` (password), radio `sm587` (TLS) y boton `Add Account`. Definir el SMTP real antes de continuar (no inventar credenciales).
-5. Gmail envia un email de verificacion a `<LOCAL_PART>@<DOMAIN>`. Como el reenvio entrante debe estar activo antes, el mail llega a `<DESTINATION_EMAIL>`; abrir Gmail y hacer click en el enlace/codigo de verificacion del correo de Google.
-6. Verificar en Ajustes > Cuentas que la direccion quede en la lista de `Send mail as` sin "Pending".
+2. Click en `Add another email address` (si Chrome bloquea el popup, habilitar popups para `mail.google.com` en Preferences del perfil y reiniciar).
+3. En el popup (`view=cf`): `#cfn` nombre (ej.: `Leandro Sardi`), `#focus` email `<LOCAL_PART>@<DOMAIN>`, click `#bttn_sub` (`Next Step`).
+4. En el formulario SMTP completar: `input[name=cfss]` = `smtp.postmarkapp.com`, puerto `587`, `input[name=cfsl]` = `<SMTP_TOKEN>`, `input[name=cfsw]` = `<SMTP_TOKEN>`, TLS seleccionado, click en `#focus` (`Add Account »`).
+5. Gmail envia una confirmacion a `<LOCAL_PART>@<DOMAIN>` (llega via Cloudflare Email Routing a Gmail). Abrir el correo `Gmail Confirmation - Send Mail as ...`, extraer el link `https://mail.google.com/mail/f-...` del cuerpo, navegarlo, click en input `value="Confirm"` y verificar `Confirmation Success!`.
+6. Confirmar en Ajustes > Cuentas que la direccion aparezca en `Send mail as` con `Mail is sent through: smtp.postmarkapp.com` y sin `Pending`.
 
-## Limitacion conocida (importante)
+## 8. Seguridad y cierre
 
-- La pestana `Reenvío` dentro de `dcc.godaddy.com/...settings?tab=dns` es reenvio de dominio (web), NO reenvio de correo.
-- El producto `Email Forwarding` de GoDaddy solo aparece si la cuenta tiene un pack de creditos; los dominios nuevos (ej.: `vymeco.com`) no tienen pack y el formulario de alta de reenvios queda fijo al dominio del pack existente (ej.: `connectionsphere.com`).
-- En ese caso no se puede crear `usuario@dominio` desde GoDaddy; documentar el bloqueo en el issue y no marcar la tarea como completada sin resolver el reenvio entrante.
-
-## Seguridad
-
-- No guardar credenciales, API keys, cookies ni tokens en el repo `aurelio` ni en skills.
-- Al copiar skills al repo, reemplazar secretos por placeholders antes del commit.
+- NUNCA guardar contrasenas, tokens SMTP, API keys ni cookies en skills ni repositorios.
+- Al copiar skills a `~/code1/extras/aurelio/skills`, reemplazar secretos por placeholders (ej.: `<ADSPOWER_API_KEY>`) y revisar el diff antes del push.
+- Hacer commit con el link del issue y pushear; cerrar el issue solo si reenvio entrante y Send mail as quedaron verificados.
