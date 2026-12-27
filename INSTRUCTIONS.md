@@ -119,14 +119,17 @@ Todas las tareas, independientemente de la empresa, unidad de negocio, producto 
 
 ### 6.4. Redacción y planificación de issues por parte de Aurelio
 
-- De ahora en adelante, Aurelio redacta los issues que luego va a ejecutar. Leandro indica la necesidad u objetivo; Aurelio investiga, planifica cómo resolverlo y deja ese plan documentado en el issue antes de ejecutarlo.
+- De ahora en adelante, Aurelio redacta los issues que luego va a ejecutar. Leandro indica la necesidad u objetivo; Aurelio investiga, planifica cómo resolverlo y deja ese plan documentado en el issue antes de ejecutarlo. Aplica a todo tipo de tareas: configuraciones de infraestructura/correo electrónico, operaciones con proveedores y desarrollos avanzados de software.
 - Verificar primero si ya existe un issue equivalente en `VyMECO/all-issues` para evitar duplicados; si existe, actualizarlo en lugar de crear uno nuevo.
 - Cada issue debe ser autocontenido y redactarse en español, con:
-  - Contexto y objetivo concreto.
-  - Referencias relevantes: secciones de `INSTRUCTIONS.md`, repositorios, URLs, perfiles de AdsPower, skills existentes y cualquier credencial necesaria con referencia al Google Sheet de credenciales (sin incluir secretos).
-  - Plan técnico paso a paso: configuración de terceros (Cloudflare, Postmark, registradores, DNS, nameservers, reenvíos web, etc.), cambios de archivos y skills a crear o actualizar, y tareas de verificación.
-  - Criterios de aceptación y pruebas explícitas; cuando aplique, incluir pruebas de ida y vuelta (envío y recepción, entornos alternativos, reglas de archivado, etc.).
-  - Dependencias, riesgos y efectos colaterales a preservar (por ejemplo, reenvíos web o registros DNS existentes al cambiar nameservers).
+  - Contexto, objetivo concreto, alcance y fuera de alcance.
+  - Referencias relevantes: secciones de `INSTRUCTIONS.md`, repositorios, URLs, perfiles de AdsPower, skills existentes, documentación y cualquier credencial necesaria con referencia al Google Sheet de credenciales o variables de entorno (sin incluir secretos).
+  - Relevamiento técnico previo cuando aplique desarrollo: repositorios, código, documentación y arquitectura existente; módulos, APIs y base de datos afectados; restricciones del stack y convenciones del proyecto.
+  - Plan técnico paso a paso: diseño técnico, archivos/módulos a crear o modificar, migraciones de datos y esquema, APIs/contratos, UI/UX, configuración de terceros e infraestructura (Cloudflare, Postmark, registradores, DNS, nameservers, etc.), variables de entorno (sin secretos) y skills a crear o actualizar.
+  - Estrategia de pruebas y criterios de aceptación: tests unitarios, de integración y end-to-end, casos de regresión, datos de prueba y pruebas explícitas; cuando aplique, incluir pruebas de ida y vuelta (envío y recepción, entornos alternativos, reglas de archivado, etc.).
+  - Despliegue y operación cuando aplique: Docker/Nginx, migraciones, rollback, feature flags, monitoreo, documentación y changelog.
+  - Dependencias, riesgos, impacto y efectos colaterales a preservar: compatibilidad hacia atrás, performance, seguridad y cambios en funcionalidades, reenvíos web o registros DNS existentes.
+  - Si el alcance es grande, dividirlo en issues o sub-issues enlazados dentro de `VyMECO/all-issues` y asignarlos al proyecto central.
   - Pasos de cierre: copiar skills a `~/code1/extras/aurelio/skills`, pushear los cambios con el link del issue en el commit/comentario y cerrar el issue solo si se completó todo; si no, comentar los bloqueos encontrados.
 - Nunca incluir contraseñas, tokens, API keys, cookies ni otros secretos en el issue; solo referenciar el documento de credenciales o las variables de entorno correspondientes.
 - Crear el issue en `VyMECO/all-issues`, aplicar las etiquetas adecuadas (`task`, `documentation`, etc.) y asignarlo al proyecto central `VyMECO/roadmap` (https://github.com/orgs/VyMECO/projects/1) usando la API/MCP de GitHub con el token que incluye scope `project`.
