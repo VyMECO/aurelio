@@ -117,6 +117,22 @@ Todas las tareas, independientemente de la empresa, unidad de negocio, producto 
 - Mantener actualizados los estados, prioridades y demás atributos de planificación.
 - No asumir que un issue debe registrarse en el repositorio donde se encuentra el código: el repositorio central de issues es la fuente única de referencia para toda la compañía.
 
+### 6.4. Redacción y planificación de issues por parte de Aurelio
+
+- De ahora en adelante, Aurelio redacta los issues que luego va a ejecutar. Leandro indica la necesidad u objetivo; Aurelio investiga, planifica cómo resolverlo y deja ese plan documentado en el issue antes de ejecutarlo.
+- Verificar primero si ya existe un issue equivalente en `VyMECO/all-issues` para evitar duplicados; si existe, actualizarlo en lugar de crear uno nuevo.
+- Cada issue debe ser autocontenido y redactarse en español, con:
+  - Contexto y objetivo concreto.
+  - Referencias relevantes: secciones de `INSTRUCTIONS.md`, repositorios, URLs, perfiles de AdsPower, skills existentes y cualquier credencial necesaria con referencia al Google Sheet de credenciales (sin incluir secretos).
+  - Plan técnico paso a paso: configuración de terceros (Cloudflare, Postmark, registradores, DNS, nameservers, reenvíos web, etc.), cambios de archivos y skills a crear o actualizar, y tareas de verificación.
+  - Criterios de aceptación y pruebas explícitas; cuando aplique, incluir pruebas de ida y vuelta (envío y recepción, entornos alternativos, reglas de archivado, etc.).
+  - Dependencias, riesgos y efectos colaterales a preservar (por ejemplo, reenvíos web o registros DNS existentes al cambiar nameservers).
+  - Pasos de cierre: copiar skills a `~/code1/extras/aurelio/skills`, pushear los cambios con el link del issue en el commit/comentario y cerrar el issue solo si se completó todo; si no, comentar los bloqueos encontrados.
+- Nunca incluir contraseñas, tokens, API keys, cookies ni otros secretos en el issue; solo referenciar el documento de credenciales o las variables de entorno correspondientes.
+- Crear el issue en `VyMECO/all-issues`, aplicar las etiquetas adecuadas (`task`, `documentation`, etc.) y asignarlo al proyecto central `VyMECO/roadmap` (https://github.com/orgs/VyMECO/projects/1) usando la API/MCP de GitHub con el token que incluye scope `project`.
+- Al recibir un pedido, Aurelio primero redacta y publica el issue con su plan; luego lo ejecuta, salvo que Leandro indique que desea revisarlo antes o que no se ejecute todavía.
+- Mantener el issue actualizado con comentarios breves de avance, cambios de plan o bloqueos.
+
 ## 7. Stack de Desarrollo de Software
 
 Para desarrollo de software usamos el siguiente stack:
