@@ -215,3 +215,16 @@ Antes de trabajar con cualquiera de estas librerías, consultar su README.md y m
 - https://github.com/VyMECO/blackops/blob/main/README.md
 - https://github.com/VyMECO/my.s3/blob/main/README.md
 - https://github.com/VyMECO/my.s3-client/blob/main/README.md
+
+
+## 10. Documentación de My.SaaS
+
+Antes de trabajar con My.SaaS, consultar su documentación de referencia:
+
+- https://github.com/VyMECO/my.saas/blob/main/README.md
+- https://github.com/VyMECO/my.saas/blob/main/docu/installation.md
+- https://github.com/VyMECO/my.saas/blob/main/docu/configuration.md
+- https://github.com/VyMECO/my.saas/blob/main/docu/sandbox-flag.md
+- https://github.com/VyMECO/my.saas/blob/main/docu/data-cleanup.md
+- https://github.com/VyMECO/my.saas/blob/main/docu/extensibility.md
+- https://github.com/VyMECO/my.saas/blob/main/docu/ui-components.md
