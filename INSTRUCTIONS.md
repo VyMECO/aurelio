@@ -157,3 +157,46 @@ Liberias propias de Ruby que son ampliamente utiliadas en todos nuestros proyect
 - https://github.com/leandrosardi/my.s3
 - https://github.com/leandrosardi/my.s3-client
 
+## 8. Guía de Estilo de Documentación Técnica
+
+### 8.1. Filosofía
+
+Adoptar un enfoque de **documentación basada en ejemplos, orientada a casos de uso y con complejidad progresiva**.
+
+El objetivo es que el lector comprenda cómo funciona una herramienta, funcionalidad o sistema a través de situaciones prácticas y concretas, en lugar de enfrentarse inicialmente a extensas explicaciones teóricas o especificaciones técnicas.
+
+### 8.2. Principios de redacción
+
+1. **Brevedad y practicidad:** evitar introducciones extensas, explicaciones innecesarias, teoría y contenido redundante.
+2. **Comenzar por casos de uso:** explicar los conceptos a través de situaciones concretas que demuestren para qué sirven y cómo se utilizan.
+3. **Complejidad progresiva:** organizar los ejemplos desde los escenarios más sencillos hasta los más sofisticados, incorporando nuevos conceptos gradualmente.
+4. **Mostrar antes que explicar:** priorizar ejemplos funcionales, fragmentos de código, comandos, configuraciones y resultados esperados por sobre las explicaciones abstractas.
+5. **Validación obligatoria de ejemplos:** todos los ejemplos prácticos deben ser ejecutados y verificados antes de incorporarlos a la documentación. El agente debe comprobar que funcionan correctamente y que producen los resultados esperados. No se deben presentar ejemplos como funcionales si no fueron efectivamente probados. Si un ejemplo no puede ejecutarse, debe indicarse explícitamente.
+6. **Explicar cuando sea necesario:** introducir los conceptos técnicos a medida que sean necesarios para comprender los ejemplos.
+7. **Especificaciones técnicas al final:** reservar las secciones finales para documentar parámetros, configuraciones, limitaciones, arquitectura, interfaces y detalles de implementación.
+8. **Evitar redundancias:** no repetir información ya documentada. Cuando corresponda, referenciar otros documentos.
+
+### 8.3. Estructura recomendada
+
+1. **Propósito:** explicación muy breve de qué hace la funcionalidad y qué problema resuelve.
+2. **Inicio rápido:** el ejemplo funcional más sencillo posible.
+3. **Casos de uso:** una secuencia de ejemplos prácticos ordenados por complejidad creciente.
+4. **Uso avanzado:** escenarios más complejos, integraciones y situaciones particulares.
+5. **Referencia técnica:** especificaciones detalladas, parámetros, opciones de configuración, restricciones y detalles de implementación.
+
+### 8.4. Tono y formato
+
+- Utilizar un lenguaje claro, directo y sencillo.
+- Asumir que el lector quiere resolver un problema o realizar una tarea, no estudiar un concepto teórico.
+- Preferir párrafos cortos y títulos descriptivos.
+- Utilizar listas y tablas cuando faciliten la comprensión.
+- Incluir ejemplos completos y ejecutables siempre que sea posible.
+- Mostrar los resultados esperados cuando aporte valor.
+- Evitar el lenguaje académico, comercial y el uso innecesario de tecnicismos.
+
+### 8.5. Regla fundamental
+
+El lector debe poder comenzar a utilizar una funcionalidad después de leer las primeras secciones, sin necesidad de comprender previamente todos los detalles de su implementación técnica.
+
+**Ningún ejemplo práctico debe publicarse sin haber sido ejecutado y verificado. La documentación debe reflejar el comportamiento real del sistema, no el comportamiento supuesto por quien la escribe.**
+
