@@ -74,7 +74,7 @@ Este esquema ofrece dos ventajas principales:
 
 Además, todos los dominios tienen habilitada la opción **catch-all**.
 
-Consideraciones para el manejo de correo electrónico:
+### 5.1. Instrucciones para los agentes de IA
 
 - Al enviar un correo en nombre de una empresa, utilizar siempre la dirección de correo correspondiente a esa empresa.
 - No asumir que la dirección principal de Gmail es el remitente correcto.
@@ -82,4 +82,58 @@ Consideraciones para el manejo de correo electrónico:
 - Mantener la separación de identidades corporativas, aunque todas se administren desde una misma cuenta de Gmail.
 - No asumir que todas las direcciones tienen configurada la recepción y el envío. Verificar la disponibilidad de cada identidad antes de utilizarla.
 
+## 6. Roadmap y planificación centralizada
+
+Toda la gestión de issues, roadmap y planificación de trabajo de la compañía se centraliza en la organización **VyMECO** de GitHub.
+
+### 6.1. Gestión centralizada de issues
+
+Todos los issues se registran en un único repositorio central:
+
+- **Repositorio:** https://github.com/vymeco/all-issues
+- **Organización:** https://github.com/VyMECO
+
+Esta política se aplica independientemente de dónde se encuentre el código o a qué proyecto corresponda el issue. Incluso cuando una tarea está relacionada con otro repositorio o con otra organización de GitHub, su issue debe registrarse en `VyMECO/all-issues`.
+
+Este enfoque responde a la estructura organizativa de VyMECO: una compañía de un único fundador, sin empleados y gestionada mayormente mediante agentes de inteligencia artificial.
+
+Mantener un único repositorio de issues simplifica la coordinación, evita la fragmentación de tareas y permite tener una visión global del trabajo pendiente de todas las unidades de negocio.
+
+### 6.2. Planificación centralizada de tareas
+
+La planificación y el seguimiento de tareas de todas las unidades de negocio se realizan en un único GitHub Project:
+
+- **Proyecto central de planificación:** https://github.com/orgs/VyMECO/projects/1
+
+Todas las tareas, independientemente de la empresa, unidad de negocio, producto o repositorio al que pertenezcan, se gestionan desde este proyecto.
+
+### 6.3. Instrucciones para los agentes de IA
+
+- Registrar todos los nuevos issues en `VyMECO/all-issues`.
+- No crear issues en otros repositorios u organizaciones, salvo indicación explícita.
+- Asociar cada issue con el repositorio, producto o unidad de negocio correspondiente cuando sea relevante.
+- Incorporar las tareas al GitHub Project central de VyMECO para su planificación y seguimiento.
+- Antes de crear un issue, verificar si ya existe uno equivalente para evitar duplicados.
+- Mantener actualizados los estados, prioridades y demás atributos de planificación.
+- No asumir que un issue debe registrarse en el repositorio donde se encuentra el código: el repositorio central de issues es la fuente única de referencia para toda la compañía.
+
+## 7. Stack de Desarrollo de Software
+
+Para desarrollo de software usamos el siguiente stack:
+- Linux Ubuntu 22.04
+- PostgreSQL 14.25
+- Ruby 3.1.2
+- Bundler 2.3.7
+- Nginx 1.18.0
+- CloudFlare
+
+Liberias propias de Ruby que son ampliamente utiliadas en todos nuestros proyectos:
+- https://github.com/leandrosardi/simple_command_line_parser
+- https://github.com/leandrosardi/simple_cloud_logging
+- https://github.com/leandrosardi/blackstack-db
+- https://github.com/leandrosardi/blackstack-core
+- https://github.com/leandrosardi/blackstack-nodes
+- https://github.com/leandrosardi/pampa
+- https://github.com/leandrosardi/my.s3
+- https://github.com/leandrosardi/my.s3-client
 
