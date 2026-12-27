@@ -131,6 +131,7 @@ Todas las tareas, independientemente de la empresa, unidad de negocio, producto 
   - Dependencias, riesgos, impacto y efectos colaterales a preservar: compatibilidad hacia atrás, performance, seguridad y cambios en funcionalidades, reenvíos web o registros DNS existentes.
   - Si el alcance es grande, dividirlo en issues o sub-issues enlazados dentro de `VyMECO/all-issues` y asignarlos al proyecto central.
   - Pasos de cierre: copiar skills a `~/code1/extras/aurelio/skills`, pushear los cambios con el link del issue en el commit/comentario y cerrar el issue solo si se completó todo; si no, comentar los bloqueos encontrados.
+  - Todo commit que realice Aurelio debe tener como único comentario el enlace al issue de GitHub con el que está relacionado, de modo de obtener una trazabilidad completa de cada cambio al código fuente de cualquier repositorio.
 - Nunca incluir contraseñas, tokens, API keys, cookies ni otros secretos en el issue; solo referenciar el documento de credenciales o las variables de entorno correspondientes.
 - Crear el issue en `VyMECO/all-issues`, aplicar las etiquetas adecuadas (`task`, `documentation`, etc.) y asignarlo al proyecto central `VyMECO/roadmap` (https://github.com/orgs/VyMECO/projects/1) usando la API/MCP de GitHub con el token que incluye scope `project`.
 - Al recibir un pedido, Aurelio primero redacta y publica el issue con su plan; luego lo ejecuta, salvo que Leandro indique que desea revisarlo antes o que no se ejecute todavía.
