@@ -230,3 +230,4 @@ Antes de trabajar con My.SaaS, consultar su documentación de referencia:
 - https://github.com/VyMECO/my.saas/blob/main/docu/ui-components.md
 - https://github.com/VyMECO/my.saas/blob/main/docu/funnel-setup.md
 - https://github.com/VyMECO/my.saas/blob/main/docu/models.md
+- https://github.com/VyMECO/my.saas/blob/main/docu/api_stubs.md
