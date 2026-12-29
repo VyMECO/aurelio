@@ -4,8 +4,8 @@ Configuración versionada de Kilo para el ecosistema Aurelio
 (Autonomous Company Operating System).
 
 Este repositorio se instala en `~/.config/kilo` mediante el op `kilo.install`
-de BlackOps, que además instala Kilo CLI, las credenciales y el servicio
-opcional `kilo-serve.service` para VPS.
+de BlackOps, ejecutado junto con `mysaas.install.ubuntu_22_04.base.op` y
+`mysaas.install.ubuntu_22_04.adspower.op` desde la lista `install_ops` del nodo.
 
 ## Contenido
 
@@ -19,16 +19,28 @@ opcional `kilo-serve.service` para VPS.
 
 ## Instalación con `saas`
 
-El op `kilo.install` de [BlackOps](https://github.com/VyMECO/blackops)
-automatiza la instalación completa en Ubuntu 22.04:
+La instalación en Ubuntu 22.04 se declara en la lista `install_ops` del nodo de
+[BlackOps](https://github.com/VyMECO/blackops) y se ejecuta con `saas install`:
+
+1. `mysaas.install.ubuntu_22_04.base.op`: paquetes base, RVM, Ruby 3.1.2 y Bundler.
+2. `mysaas.install.ubuntu_22_04.adspower.op`: AdsPower Local API y `chromedriver`
+   (necesarios para el MCP `ruby-adspower-mcp`).
+3. `kilo.install`: Kilo CLI, Node.js 20.x, configuración `~/.config/kilo`,
+   credenciales, `ruby-adspower-mcp` y el servicio `kilo-serve.service` en modo `vps`.
+
+`kilo.install` no instala Ruby ni AdsPower: reutiliza lo instalado por los dos ops previos.
+
+`kilo.install`:
 
 - Instala Kilo CLI en `~/.kilo/bin/kilo` y lo expone en `/usr/local/bin/kilo`.
 - Clona o actualiza `VyMECO/aurelio` en `~/.config/kilo`.
-- Reemplaza `!!github_personal_access_token` en `kilo.jsonc` por el PAT indicado.
+- Reemplaza el mergetag `!!github_personal_access_token` en `kilo.jsonc` por el PAT
+  indicado y falla si queda algún `!!` sin resolver.
 - Guarda la API key de DeepSeek en `~/.local/share/kilo/auth.json` (modo 600).
 - Instala Node.js 20.x (requerido por el MCP de GitHub vía `npx`).
-- Instala Ruby 3.1.2 con RVM, clona `ruby-adspower-mcp` y escribe
-  `~/code1/.env` y `~/code1/ruby-adspower-mcp/.env` con la API key de AdsPower (modo 600).
+- Verifica Ruby 3.1.2 (instalado por `base.op`), instala Bundler 2.3.7, clona
+  `ruby-adspower-mcp` y escribe `~/code1/.env` y `~/code1/ruby-adspower-mcp/.env`
+  con la API key de AdsPower (modo 600).
 - `kilo_mode=vps`: crea y habilita `kilo-serve.service` con
   `KILO_SERVER_PASSWORD` en `~/.kilo/server-password` (modo 600).
 - `kilo_mode=workstation`: detiene y elimina `kilo-serve.service` si existe.
@@ -46,12 +58,53 @@ Crea el usuario `ssh_username` si no existe.
 | `kilo_mode` | `workstation` o `vps`. |
 | `kilo_serve_port` | Puerto TCP local para `kilo serve` en modo `vps` (ej. `4096`). |
 
-El op debe ejecutarse como root: con `sudo` en local o con `--root` por SSH en una VPS.
+Los ops se ejecutan como root: con `sudo` en local o con `--root` por SSH en una VPS.
+
+### Nodo del BlackOpsFile
+
+```ruby
+BlackOps.add_node({
+  :name => 'prod1',
+  :ip => '<vps-ip>',
+  :ssh_username => 'leandro',
+  :ssh_port => 22,
+  :ssh_password => '<ssh_password>',
+  :ssh_root_password => '<root_password>',
+  :github_personal_access_token => '<github_pat>',
+  :adspower_api_key => '<adspower_api_key>',
+  :deepseek_api_key => '<deepseek_api_key>',
+  :kilo_mode => 'vps',
+  :kilo_serve_port => '4096',
+  :install_ops => [
+    'mysaas.install.ubuntu_22_04.base.op',
+    'mysaas.install.ubuntu_22_04.adspower.op',
+    'kilo.install',
+  ],
+  :start_ops => [
+    'kilo.start.op',
+  ],
+  :stop_ops => [
+    'kilo.stop.op',
+  ],
+})
+```
+
+### Instalar en una VPS
+
+```bash
+saas install --config=./BlackOpsFile --node=prod1 --root
+```
+
+`saas install` ejecuta todas las `install_ops` en orden. `--root` conecta como
+`root` con `ssh_root_password`; los artefactos quedan a nombre de `ssh_username`.
+Re-ejecutar es idempotente: actualiza Kilo CLI, los repositorios y la unit
+systemd; `~/.kilo/server-password` solo se genera si no existe.
 
 ### Inicio rápido: workstation local
 
 ```bash
-sudo saas source kilo.install --local \
+sudo saas install --local \
+  --install_ops=mysaas.install.ubuntu_22_04.base.op,mysaas.install.ubuntu_22_04.adspower.op,kilo.install \
   --ssh_username=leandro \
   --github_personal_access_token=<github_pat> \
   --adspower_api_key=<adspower_api_key> \
@@ -67,64 +120,22 @@ kilo --version
 ls ~/.config/kilo/skills
 ```
 
-### VPS
-
-Definir el nodo en un BlackOpsFile:
-
-```ruby
-BlackOps.add_node({
-  :name => 'prod1',
-  :ip => '<vps-ip>',
-  :ssh_username => 'leandro',
-  :ssh_port => 22,
-  :ssh_password => '<ssh_password>',
-  :ssh_root_password => '<root_password>',
-})
-```
-
-Ejecutar pasando los parámetros por CLI:
+### Operar el servicio en la VPS
 
 ```bash
-saas source kilo.install --config=./BlackOpsFile --node=prod1 --root \
-  --github_personal_access_token=<github_pat> \
-  --adspower_api_key=<adspower_api_key> \
-  --deepseek_api_key=<deepseek_api_key> \
-  --kilo_mode=vps \
-  --kilo_serve_port=4096
+saas stop  --config=./BlackOpsFile --node=prod1 --root
+saas start --config=./BlackOpsFile --node=prod1 --root
 ```
 
-`--root` conecta como `root` con `ssh_root_password` y ejecuta el op como root;
-los artefactos quedan a nombre de `ssh_username`.
+`kilo.stop.op` detiene `kilo-serve.service`. `kilo.start.op` lo inicia y verifica
+que quede activo. Ambos son idempotentes.
 
-Los parámetros también pueden guardarse en el nodo:
-
-```ruby
-BlackOps.add_node({
-  :name => 'prod1',
-  :ip => '<vps-ip>',
-  :ssh_username => 'leandro',
-  :ssh_port => 22,
-  :ssh_password => '<ssh_password>',
-  :ssh_root_password => '<root_password>',
-  :github_personal_access_token => '<github_pat>',
-  :adspower_api_key => '<adspower_api_key>',
-  :deepseek_api_key => '<deepseek_api_key>',
-  :kilo_mode => 'vps',
-  :kilo_serve_port => '4096',
-})
-```
+Para pasar una VPS a modo workstation (sin servidor headless), usar un nodo sin
+`:kilo_mode` ni `:kilo_serve_port` en el BlackOpsFile y pasarlos por CLI (BlackOps
+rechaza parámetros repetidos entre nodo y CLI):
 
 ```bash
-saas source kilo.install --config=./BlackOpsFile --node=prod1 --root
-```
-
-Re-ejecutar el op es idempotente: actualiza Kilo CLI, los repositorios y la unit
-systemd; `~/.kilo/server-password` solo se genera si no existe.
-
-Para pasar una VPS a modo workstation (sin servidor headless):
-
-```bash
-saas source kilo.install --config=./BlackOpsFile --node=prod1 --root \
+saas source kilo.install --config=./BlackOpsFile --node=prod1-ws --root \
   --github_personal_access_token=<github_pat> \
   --adspower_api_key=<adspower_api_key> \
   --deepseek_api_key=<deepseek_api_key> \
@@ -132,9 +143,11 @@ saas source kilo.install --config=./BlackOpsFile --node=prod1 --root \
   --kilo_serve_port=4096
 ```
 
-> Si el op no está en el repositorio por defecto de BlackOps, ejecutar
-> `saas source ./kilo.install.op ...` o agregar
-> `BlackOps.set(repositories: ['/ruta/a/ops'])` al BlackOpsFile.
+También se puede ejecutar un op puntual con `saas source kilo.install ...` si los
+prerequisites (`base.op` y `adspower.op`) ya se ejecutaron.
+
+> Si los ops no están en el repositorio por defecto de BlackOps, ejecutar con ruta
+> (`./kilo.install.op`) o agregar `BlackOps.set(repositories: ['/ruta/a/ops'])` al BlackOpsFile.
 
 ### Instalación manual
 
@@ -147,7 +160,7 @@ git clone https://github.com/VyMECO/aurelio.git ~/.config/kilo
 
 ## Operación remota de Kilo CLI (VPS)
 
-En modo `vps` el op deja activo `kilo-serve.service`:
+En modo `vps` el op crea y habilita `kilo-serve.service` (y lo deja activo):
 
 - Ejecuta `~/.kilo/bin/kilo serve --hostname 127.0.0.1 --port <kilo_serve_port>`
   como `ssh_username`.
@@ -210,10 +223,11 @@ curl -s -o /dev/null -w '%{http_code}\n' -u kilo:<password> http://127.0.0.1:409
 ### 4. Operar el servicio en la VPS
 
 ```bash
+saas stop  --config=./BlackOpsFile --node=prod1 --root
+saas start --config=./BlackOpsFile --node=prod1 --root
 saas ssh prod1
 systemctl status kilo-serve
 journalctl -u kilo-serve -n 50 --no-pager
-sudo systemctl restart kilo-serve
 ```
 
 Para exponerlo sin túnel, usar los ops de `cloudflared` o `ngrok` de BlackOps
